@@ -7,6 +7,10 @@ const supabase = createClient(
   process.env.SUPABASE_SERVICE_ROLE_KEY!
 );
 
+const ALIAS_EMAIL_CREATOR: Record<string, string> = {
+  "contato.alinerolnik@gmail.com": "aline_rolnik@icloud.com",
+};
+
 export async function POST(req: Request) {
   try {
     const body = await req.json();
@@ -16,7 +20,10 @@ export async function POST(req: Request) {
     const event = body?.event;
     const email = body?.data?.customer?.email?.trim().toLowerCase();
     const name = body?.data?.customer?.name;
-    const affiliateEmail = body?.data?.affiliate;
+    const affiliateEmail =
+      typeof body?.data?.affiliate === "string"
+        ? body.data.affiliate.trim().toLowerCase()
+        : null;
 
     if (!email) {
       console.error("❌ Email não encontrado no webhook");
@@ -26,16 +33,12 @@ export async function POST(req: Request) {
       );
     }
 
-    // Busca profile existente para verificar se é conta GRATUITO e manter a creator_origem original
     const { data: existingProfile } = await supabase
       .from("profiles")
       .select("id, acesso, creator_origem")
       .eq("email", email)
       .maybeSingle();
 
-    // ==========================================================
-    // 1. INATIVAÇÃO DE ACESSO (Bloqueio)
-    // ==========================================================
     const isRefundOrChargeback = event === "refund" || event === "chargeback";
     const isCancelEvent =
       event === "subscription_canceled" ||
@@ -72,9 +75,6 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: true });
     }
 
-    // ==========================================================
-    // 2. LIBERAÇÃO / RENOVAÇÃO / REATIVAÇÃO DE ACESSO
-    // ==========================================================
     const isNewPurchase =
       event === "purchase_approved" || event === "subscription_created";
 
@@ -88,35 +88,47 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: true });
     }
 
-    // Busca afiliada pelo e-mail caso exista na transação atual
+    const emailBuscaCreator =
+      affiliateEmail && ALIAS_EMAIL_CREATOR[affiliateEmail]
+        ? ALIAS_EMAIL_CREATOR[affiliateEmail]
+        : affiliateEmail;
+
     let creatorOrigem: string | null = null;
-    if (affiliateEmail) {
-      const { data: creator } = await supabase
+    if (emailBuscaCreator) {
+      const { data: creator, error: creatorError } = await supabase
         .from("profiles")
         .select("id")
-        .eq("email", affiliateEmail)
+        .eq("email", emailBuscaCreator)
+        .eq("creator", true)
         .maybeSingle();
 
-      if (creator) {
+      if (creatorError) {
+        console.error("⚠️ Erro ao buscar creator de origem:", creatorError);
+      } else if (creator?.id) {
         creatorOrigem = creator.id;
+      } else {
+        console.warn(`⚠️ Afiliada ${emailBuscaCreator} não encontrada com creator=true em profiles`);
       }
     }
 
-    // Busca usuário no Supabase Auth
-    const { data: usersList, error: listError } = await supabase.auth.admin.listUsers();
+    let userId = existingProfile?.id;
 
-    if (listError) {
-      console.error("❌ Erro ao listar usuários no Supabase Auth:", listError);
-      return NextResponse.json(
-        { error: "Erro ao buscar usuário" },
-        { status: 500 }
+    if (!userId) {
+      const { data: usersList, error: listError } = await supabase.auth.admin.listUsers();
+      if (listError) {
+        console.error("❌ Erro ao listar usuários no Supabase Auth:", listError);
+        return NextResponse.json(
+          { error: "Erro ao buscar usuário" },
+          { status: 500 }
+        );
+      }
+
+      const existingUser = usersList.users.find(
+        (u) => u.email?.trim().toLowerCase() === email
       );
+      userId = existingUser?.id;
     }
 
-    let existingUser = usersList.users.find((u) => u.email === email);
-    let userId = existingUser?.id;
-
-    // Se a usuária não existe no Auth, cria ela sem senha pré-definida
     if (!userId) {
       const { data: userData, error: createError } = await supabase.auth.admin.createUser({
         email,
@@ -135,13 +147,9 @@ export async function POST(req: Request) {
       console.log("✅ Usuário criado no Auth:", userId);
     }
 
-    // Qualquer compra aprovada no webhook define o acesso como PAGO
     const novoAcesso = "PAGO";
-
-    // Preserva a creator_origem original caso o perfil já possua uma cadastrada
     const finalCreatorOrigem = existingProfile?.creator_origem || creatorOrigem;
 
-    // Atualiza ou insere o perfil com ativo = true
     const { error: upsertError } = await supabase
       .from("profiles")
       .upsert({
@@ -161,7 +169,6 @@ export async function POST(req: Request) {
       );
     }
 
-    // Gera o token de primeiro acesso APENAS na primeira compra
     if (isNewPurchase) {
       try {
         const rawToken = randomBytes(32).toString("hex");
@@ -191,7 +198,6 @@ export async function POST(req: Request) {
     }
 
     return NextResponse.json({ success: true });
-
   } catch (err) {
     console.error("❌ Erro interno no processamento do webhook:", err);
     return NextResponse.json(
