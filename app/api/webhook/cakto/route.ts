@@ -9,6 +9,7 @@ const supabase = createClient(
 
 const ALIAS_EMAIL_CREATOR: Record<string, string> = {
   "contato.alinerolnik@gmail.com": "aline_rolnik@icloud.com",
+  "admelevem@gmail.com": "rodriguestalia337@gmail.com",
 };
 
 export async function POST(req: Request) {
