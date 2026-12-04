@@ -147,6 +147,9 @@ export async function POST(req: Request) {
       console.log("✅ Usuário criado no Auth:", userId);
     }
 
+    const jaEstavaPagoMesmaCompra =
+      Boolean(existingProfile?.id) && existingProfile?.acesso === "PAGO";
+
     const novoAcesso = "PAGO";
     const finalCreatorOrigem = existingProfile?.creator_origem || creatorOrigem;
 
@@ -169,7 +172,7 @@ export async function POST(req: Request) {
       );
     }
 
-    if (isNewPurchase) {
+    if (isNewPurchase && !jaEstavaPagoMesmaCompra) {
       try {
         const rawToken = randomBytes(32).toString("hex");
         const tokenHash = createHash("sha256").update(rawToken).digest("hex");
@@ -193,6 +196,8 @@ export async function POST(req: Request) {
       } catch (tokenErr) {
         console.error("⚠️ Erro ao gerar token de primeiro acesso:", tokenErr);
       }
+    } else if (isNewPurchase && jaEstavaPagoMesmaCompra) {
+      console.log(`ℹ️ Evento ${event} recebido para perfil já ativo/PAGO (sem duplicar token): ${email}`);
     } else {
       console.log(`🔄 Renovação/Reativação realizada com sucesso (sem gerar novo token) para: ${email}`);
     }
