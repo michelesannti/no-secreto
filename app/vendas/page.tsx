@@ -54,11 +54,16 @@ export default function VendaPage() {
                 style={{ width: "112px", height: "112px", objectFit: "contain" }}
               />
             </div>
-            <div>
+            <div className="space-y-1.5">
               <h2 className="text-xl font-serif tracking-wide">
                 No Secreto
               </h2>
-              <div className="mt-2 mx-auto" style={styles.divider}></div>
+              <p className="text-[11px] uppercase tracking-[0.14em] leading-relaxed opacity-45">
+                mulheres que buscam
+                <br />
+                constância com Deus
+              </p>
+              <div className="mt-2.5 mx-auto" style={styles.divider}></div>
             </div>
           </div>
 
