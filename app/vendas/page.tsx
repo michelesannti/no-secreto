@@ -84,7 +84,7 @@ export default function VendaPage() {
             </div>
 
             <div>
-              <h1 className="text-[22px] leading-[1.15] font-serif whitespace-nowrap">
+              <h1 className="text-[19px] leading-[1.15] font-serif italic opacity-80 whitespace-nowrap">
                 você não precisa viver assim
               </h1>
             </div>
