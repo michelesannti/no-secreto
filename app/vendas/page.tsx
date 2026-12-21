@@ -647,7 +647,7 @@ export default function VendaPage() {
                 {
                   pergunta: "Preciso baixar o aplicativo?",
                   resposta:
-                    "O acesso é feito pelo navegador. Ao adicioná-lo à tela inicial, ele funciona como um aplicativo, sem ocupar espaço na memória.",
+                    "O acesso é feito pelo navegador e ao adicioná-lo à tela inicial funciona como um aplicativo.",
                 },
                 {
                   pergunta: "Como funciona a assinatura?",
@@ -712,15 +712,60 @@ export default function VendaPage() {
                   {open === index && (
                     <div className="px-5 pb-5">
                       <div className="w-8 h-[2px] bg-[#D9C2A0] mb-4"></div>
-                      <p
-                        className="
-                          text-[15px]
-                          leading-6
-                          opacity-80
-                        "
-                      >
-                        {item.resposta}
-                      </p>
+                      {index === 0 ? (
+                        <div className="flex items-center gap-3">
+                          <p
+                            className="
+                              text-[15px]
+                              leading-6
+                              opacity-80
+                              flex-1
+                            "
+                          >
+                            {item.resposta}
+                          </p>
+                          <div className="flex flex-col items-center gap-1 shrink-0">
+                            <img
+                              src="/logo.webp"
+                              alt="No Secreto"
+                              className="w-12 h-12 rounded-[12px] object-contain bg-[#F9F5E9] p-1 border border-[#E9D5BB]"
+                            />
+                            <span className="text-[10px] leading-none opacity-75 whitespace-nowrap">
+                              No Secreto
+                            </span>
+                          </div>
+                        </div>
+                      ) : (
+                        <p
+                          className="
+                            text-[15px]
+                            leading-6
+                            opacity-80
+                          "
+                        >
+                          {item.resposta}
+                        </p>
+                      )}
+
+                      {index === 0 && (
+                        <div className="mt-4 rounded-[20px] bg-[#F7EFE1] border border-[#E9D5BB] p-2.5 space-y-2">
+                          <img
+                            src="/pwa-passo1.webp"
+                            alt="Passo 1"
+                            className="w-full h-auto rounded-[12px] block"
+                          />
+                          <img
+                            src="/pwa-passo2.webp"
+                            alt="Passo 2"
+                            className="w-full h-auto rounded-[12px] block"
+                          />
+                          <img
+                            src="/pwa-passo3.webp"
+                            alt="Passo 3"
+                            className="w-full h-auto rounded-[12px] block"
+                          />
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
