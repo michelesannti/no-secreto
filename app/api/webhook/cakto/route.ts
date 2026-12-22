@@ -143,13 +143,11 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: true });
     }
 
-    const emailBuscaCreator =
-      affiliateEmail && ALIAS_EMAIL_CREATOR[affiliateEmail]
-        ? ALIAS_EMAIL_CREATOR[affiliateEmail]
-        : affiliateEmail;
+    let creatorOrigem: string | null = existingProfile?.creator_origem ?? null;
 
-    let creatorOrigem: string | null = null;
-    if (emailBuscaCreator) {
+    if (!creatorOrigem && affiliateEmail) {
+      const emailBuscaCreator = ALIAS_EMAIL_CREATOR[affiliateEmail] || affiliateEmail;
+
       const { data: creator, error: creatorError } = await supabase
         .from("profiles")
         .select("id")
@@ -173,15 +171,13 @@ export async function POST(req: Request) {
         return NextResponse.json({ success: true });
       }
 
-      const finalCreatorOrigem = existingProfile.creator_origem || creatorOrigem;
-
       const { error: updateError } = await supabase
         .from("profiles")
         .update({
           nome: name || undefined,
           ativo: true,
           acesso: "PAGO",
-          creator_origem: finalCreatorOrigem,
+          creator_origem: creatorOrigem,
         })
         .eq("id", existingProfile.id);
 
@@ -245,8 +241,6 @@ export async function POST(req: Request) {
       existingProfile?.acesso === "PAGO" &&
       existingProfile?.ativo === true;
 
-    const finalCreatorOrigem = existingProfile?.creator_origem || creatorOrigem;
-
     const { error: upsertError } = await supabase
       .from("profiles")
       .upsert({
@@ -255,7 +249,7 @@ export async function POST(req: Request) {
         nome: name || null,
         ativo: true,
         acesso: "PAGO",
-        creator_origem: finalCreatorOrigem,
+        creator_origem: creatorOrigem,
       });
 
     if (upsertError) {
